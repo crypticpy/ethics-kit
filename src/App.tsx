@@ -22,7 +22,9 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -97,6 +99,29 @@ export default function App() {
     setAnswers((current) => ({ ...current, [key]: value }));
   };
 
+  const setMitigationAction = (
+    id: number,
+    patch: Partial<AssessmentAnswers['mitigationActions'][string]>,
+  ) => {
+    setAnswers((current) => {
+      const key = String(id);
+      const currentAction = current.mitigationActions[key] ?? {
+        status: 'recommended',
+        owner: '',
+        dueDate: '',
+        rationale: '',
+      };
+
+      return {
+        ...current,
+        mitigationActions: {
+          ...current.mitigationActions,
+          [key]: { ...currentAction, ...patch },
+        },
+      };
+    });
+  };
+
   const goNext = () => {
     const next = sections[Math.min(currentIndex + 1, sections.length - 1)];
     setActiveSection(next.id);
@@ -115,6 +140,8 @@ export default function App() {
     scores,
     readiness,
     mitigations,
+    notes: answers.notes,
+    mitigationActions: answers.mitigationActions,
   };
 
   return (
@@ -159,9 +186,21 @@ export default function App() {
           <Grid container spacing={3} sx={{ mt: 0.5 }}>
             <Grid size={{ xs: 12, xl: 8 }}>
               {activeSection === 'mitigations' ? (
-                <MitigationPlanner mitigations={mitigations} />
+                <MitigationPlanner
+                  actions={answers.mitigationActions}
+                  mitigations={mitigations}
+                  onActionChange={setMitigationAction}
+                />
               ) : activeSection === 'review' ? (
-                <ReviewPanel report={report} />
+                <ReviewPanel
+                  actions={answers.mitigationActions}
+                  answers={answers}
+                  highestRisk={highestRisk}
+                  mitigations={mitigations}
+                  readiness={readiness}
+                  report={report}
+                  scores={scores}
+                />
               ) : (
                 <AssessmentSection
                   answers={answers}
@@ -545,7 +584,15 @@ function GuidancePanel({ section }: { section: SectionId }) {
   );
 }
 
-function MitigationPlanner({ mitigations }: { mitigations: ReturnType<typeof recommendMitigations> }) {
+function MitigationPlanner({
+  mitigations,
+  actions,
+  onActionChange,
+}: {
+  mitigations: ReturnType<typeof recommendMitigations>;
+  actions: AssessmentAnswers['mitigationActions'];
+  onActionChange: (id: number, patch: Partial<AssessmentAnswers['mitigationActions'][string]>) => void;
+}) {
   return (
     <Card>
       <CardContent sx={{ p: { xs: 3, md: 4 } }}>
@@ -556,35 +603,24 @@ function MitigationPlanner({ mitigations }: { mitigations: ReturnType<typeof rec
             </Typography>
             <Typography variant="h4">Recommended mitigation plan</Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Recommendations are deduplicated and grouped from the worksheet mappings. Each card keeps the triggering score visible.
+              Convert recommendations into an accountable launch plan. Track status, ownership, timing, and rationale
+              while preserving the score trace that generated each mitigation.
             </Typography>
           </Box>
           <Divider />
           {mitigations.length === 0 ? (
             <Typography color="text.secondary">Complete assessment sections to generate mitigations.</Typography>
           ) : (
-            <Grid container spacing={2}>
+            <Stack spacing={2}>
               {mitigations.map((mitigation) => (
-                <Grid key={mitigation.id} size={{ xs: 12, md: 6 }}>
-                  <Paper variant="outlined" sx={{ height: '100%', p: 2.5 }}>
-                    <Stack spacing={1.5}>
-                      <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-                        <Typography fontWeight={800}>Mitigation {mitigation.id}</Typography>
-                        <Chip label={mitigation.theme} size="small" />
-                      </Stack>
-                      <Typography variant="h6">{mitigation.title}</Typography>
-                      <Typography color="text.secondary" variant="body2">
-                        {mitigation.detail}
-                      </Typography>
-                      <Divider />
-                      <Typography color="text.secondary" variant="caption">
-                        Triggered by: {mitigation.triggeredBy.join(', ')}
-                      </Typography>
-                    </Stack>
-                  </Paper>
-                </Grid>
+                <MitigationActionRow
+                  action={actions[String(mitigation.id)]}
+                  key={mitigation.id}
+                  mitigation={mitigation}
+                  onChange={(patch) => onActionChange(mitigation.id, patch)}
+                />
               ))}
-            </Grid>
+            </Stack>
           )}
         </Stack>
       </CardContent>
@@ -592,8 +628,143 @@ function MitigationPlanner({ mitigations }: { mitigations: ReturnType<typeof rec
   );
 }
 
-function ReviewPanel({ report }: { report: unknown }) {
+function MitigationActionRow({
+  mitigation,
+  action,
+  onChange,
+}: {
+  mitigation: ReturnType<typeof recommendMitigations>[number];
+  action?: AssessmentAnswers['mitigationActions'][string];
+  onChange: (patch: Partial<AssessmentAnswers['mitigationActions'][string]>) => void;
+}) {
+  const resolvedAction = action ?? {
+    status: 'recommended',
+    owner: '',
+    dueDate: '',
+    rationale: '',
+  };
+
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        borderColor: brand.neutral.line,
+        overflow: 'hidden',
+      }}
+    >
+      <Grid container>
+        <Grid
+          size={{ xs: 12, md: 5 }}
+          sx={{
+            bgcolor: alpha(brand.jhu.spiritBlue, 0.08),
+            borderRight: { md: `1px solid ${brand.neutral.line}` },
+            p: 2.5,
+          }}
+        >
+          <Stack spacing={1.5}>
+            <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+              <Typography color="primary.main" fontWeight={900}>
+                Mitigation {mitigation.id}
+              </Typography>
+              <Chip label={mitigation.theme} size="small" />
+            </Stack>
+            <Typography variant="h6">{mitigation.title}</Typography>
+            <Typography color="text.secondary" variant="body2">
+              {mitigation.detail}
+            </Typography>
+            <Stack direction="row" flexWrap="wrap" gap={1}>
+              {mitigation.triggeredBy.map((trigger) => (
+                <Chip key={trigger} label={trigger} size="small" variant="outlined" />
+              ))}
+            </Stack>
+          </Stack>
+        </Grid>
+        <Grid size={{ xs: 12, md: 7 }} sx={{ p: 2.5 }}>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                fullWidth
+                label="Status"
+                onChange={(event) =>
+                  onChange({
+                    status: event.target.value as AssessmentAnswers['mitigationActions'][string]['status'],
+                  })
+                }
+                select
+                value={resolvedAction.status}
+              >
+                <MenuItem value="recommended">Recommended</MenuItem>
+                <MenuItem value="accepted">Accepted</MenuItem>
+                <MenuItem value="in-place">Already in place</MenuItem>
+                <MenuItem value="not-applicable">Not applicable</MenuItem>
+                <MenuItem value="rejected">Rejected</MenuItem>
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                fullWidth
+                label="Owner"
+                onChange={(event) => onChange({ owner: event.target.value })}
+                placeholder="Name or team"
+                value={resolvedAction.owner}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                label="Target date"
+                onChange={(event) => onChange({ dueDate: event.target.value })}
+                type="date"
+                value={resolvedAction.dueDate}
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                helperText={
+                  resolvedAction.status === 'rejected' || resolvedAction.status === 'not-applicable'
+                    ? 'A rationale is required before sign-off.'
+                    : 'Document evidence, implementation notes, or dependencies.'
+                }
+                label="Plan rationale / evidence"
+                minRows={2}
+                multiline
+                onChange={(event) => onChange({ rationale: event.target.value })}
+                value={resolvedAction.rationale}
+              />
+            </Grid>
+          </Grid>
+        </Grid>
+      </Grid>
+    </Paper>
+  );
+}
+
+function ReviewPanel({
+  report,
+  answers,
+  scores,
+  readiness,
+  highestRisk,
+  mitigations,
+  actions,
+}: {
+  report: unknown;
+  answers: AssessmentAnswers;
+  scores: ScoreCard[];
+  readiness: ReturnType<typeof overallReadiness>;
+  highestRisk?: ScoreCard;
+  mitigations: ReturnType<typeof recommendMitigations>;
+  actions: AssessmentAnswers['mitigationActions'];
+}) {
   const json = JSON.stringify(report, null, 2);
+  const openNotes = Object.entries(answers.notes).filter(([, value]) => value.trim());
+  const highConcerns = scores.filter((score) => ['significant', 'high', 'extreme', 'major-concerns'].includes(score.value));
+  const acceptedMitigations = mitigations.filter((mitigation) => {
+    const status = actions[String(mitigation.id)]?.status ?? 'recommended';
+    return status === 'accepted' || status === 'in-place';
+  });
 
   return (
     <Card>
@@ -601,36 +772,227 @@ function ReviewPanel({ report }: { report: unknown }) {
         <Stack spacing={3}>
           <Box>
             <Typography color="secondary.main" fontWeight={800} variant="overline">
-              Review / export
+              Leadership review
             </Typography>
-            <Typography variant="h4">Assessment record</Typography>
+            <Typography variant="h4">Assessment report</Typography>
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              This first implementation exposes the report as structured JSON. Later phases can add PDF export, sign-off workflow, and backend storage.
+              A meeting-ready summary for program managers, reviewers, and approvers. JSON remains available as a
+              secondary technical export.
             </Typography>
           </Box>
-          <Button
-            onClick={() => navigator.clipboard.writeText(json)}
-            sx={{ alignSelf: 'flex-start' }}
-            variant="contained"
-          >
-            Copy JSON report
-          </Button>
+
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <ReviewMetric label="Readiness" value={readiness.label} chip={readiness.value} />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <ReviewMetric
+                label="Highest concern"
+                value={highestRisk?.label ?? 'Not scored'}
+                chip={highestRisk?.value ?? 'incomplete'}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <ReviewMetric
+                label="Mitigation readiness"
+                value={`${acceptedMitigations.length} of ${mitigations.length} accepted/in place`}
+                chip={mitigations.length && acceptedMitigations.length === mitigations.length ? 'low' : 'medium'}
+              />
+            </Grid>
+          </Grid>
+
+          <Paper variant="outlined" sx={{ p: 2.5 }}>
+            <Typography color="primary.main" fontWeight={900} variant="overline">
+              Project summary
+            </Typography>
+            <Grid container spacing={2} sx={{ mt: 0.5 }}>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography fontWeight={900}>{answers.projectName || 'Untitled assessment'}</Typography>
+                <Typography color="text.secondary">{answers.agency || 'Agency/team not specified'}</Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography color="text.secondary">
+                  {answers.lifecycleStage || 'Lifecycle stage not specified'} | {answers.buildType || 'Build type not specified'}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <Typography>{answers.description || 'No plain-language description has been entered.'}</Typography>
+              </Grid>
+            </Grid>
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 2.5 }}>
+            <Typography color="primary.main" fontWeight={900} variant="overline">
+              Risk heatmap
+            </Typography>
+            <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
+              {scores.map((score) => (
+                <Grid key={score.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      bgcolor: getRiskTone(score.value).background,
+                      borderColor: getRiskTone(score.value).border,
+                      p: 1.5,
+                    }}
+                  >
+                    <Typography fontWeight={900} variant="body2">
+                      {score.label}
+                    </Typography>
+                    <Typography color="text.secondary" variant="caption">
+                      {score.source}
+                    </Typography>
+                    <Box sx={{ mt: 1 }}>
+                      <RiskChip value={score.value} />
+                    </Box>
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Paper variant="outlined" sx={{ height: '100%', p: 2.5 }}>
+                <Stack spacing={1.5}>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <FlagIcon color="error" />
+                    <Typography variant="h6">Highest concerns</Typography>
+                  </Stack>
+                  {highConcerns.length ? (
+                    highConcerns.map((score) => (
+                      <Stack key={score.id} direction="row" justifyContent="space-between" spacing={2}>
+                        <Typography fontWeight={800}>{score.label}</Typography>
+                        <RiskChip value={score.value} />
+                      </Stack>
+                    ))
+                  ) : (
+                    <Typography color="text.secondary">No significant, high, or extreme risks have been scored yet.</Typography>
+                  )}
+                </Stack>
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Paper variant="outlined" sx={{ height: '100%', p: 2.5 }}>
+                <Stack spacing={1.5}>
+                  <Typography variant="h6">Open questions and evidence notes</Typography>
+                  {openNotes.length ? (
+                    openNotes.map(([key, value]) => (
+                      <Box key={key}>
+                        <Typography color="primary.main" fontWeight={900} variant="caption">
+                          {key}
+                        </Typography>
+                        <Typography color="text.secondary" variant="body2">
+                          {value}
+                        </Typography>
+                      </Box>
+                    ))
+                  ) : (
+                    <Typography color="text.secondary">No section notes have been entered.</Typography>
+                  )}
+                </Stack>
+              </Paper>
+            </Grid>
+          </Grid>
+
+          <Paper variant="outlined" sx={{ p: 2.5 }}>
+            <Typography color="primary.main" fontWeight={900} variant="overline">
+              Required mitigation actions
+            </Typography>
+            <Stack spacing={1.25} sx={{ mt: 1 }}>
+              {mitigations.length ? (
+                mitigations.map((mitigation) => {
+                  const action = actions[String(mitigation.id)];
+                  return (
+                    <Stack
+                      key={mitigation.id}
+                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      spacing={1.5}
+                    >
+                      <Box>
+                        <Typography fontWeight={900}>{mitigation.title}</Typography>
+                        <Typography color="text.secondary" variant="caption">
+                          Owner: {action?.owner || 'Unassigned'} | Target: {action?.dueDate || 'Not set'}
+                        </Typography>
+                      </Box>
+                      <Chip label={action?.status ?? 'recommended'} size="small" />
+                    </Stack>
+                  );
+                })
+              ) : (
+                <Typography color="text.secondary">Complete the assessment to generate mitigation actions.</Typography>
+              )}
+            </Stack>
+          </Paper>
+
           <Paper
-            component="pre"
+            variant="outlined"
             sx={{
-              bgcolor: '#112532',
-              color: '#f7f1e2',
-              maxHeight: 560,
-              overflow: 'auto',
-              p: 2,
-              whiteSpace: 'pre-wrap',
+              bgcolor: alpha(brand.jhu.heritageBlue, 0.04),
+              p: 2.5,
             }}
           >
-            {json}
+            <Typography variant="h6">Sign-off</Typography>
+            <Grid container spacing={2} sx={{ mt: 0.5 }}>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <TextField fullWidth label="Program manager" />
+              </Grid>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <TextField fullWidth label="Reviewer" />
+              </Grid>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <TextField InputLabelProps={{ shrink: true }} fullWidth label="Review date" type="date" />
+              </Grid>
+            </Grid>
           </Paper>
+
+          <Stack className="no-print" direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            <Button onClick={() => window.print()} variant="contained">
+              Print report
+            </Button>
+            <Button onClick={() => navigator.clipboard.writeText(json)} variant="outlined">
+              Copy JSON report
+            </Button>
+          </Stack>
+
+          <Box className="no-print" component="details">
+            <Box component="summary" sx={{ color: 'primary.main', cursor: 'pointer', fontWeight: 900 }}>
+              Technical JSON export
+            </Box>
+            <Paper
+              component="pre"
+              sx={{
+                bgcolor: '#112532',
+                color: '#f7f1e2',
+                maxHeight: 420,
+                mt: 1.5,
+                overflow: 'auto',
+                p: 2,
+                whiteSpace: 'pre-wrap',
+              }}
+            >
+              {json}
+            </Paper>
+          </Box>
         </Stack>
       </CardContent>
     </Card>
+  );
+}
+
+function ReviewMetric({ label, value, chip }: { label: string; value: string; chip: string }) {
+  return (
+    <Paper variant="outlined" sx={{ height: '100%', p: 2 }}>
+      <Typography color="text.secondary" fontWeight={900} variant="caption">
+        {label}
+      </Typography>
+      <Typography fontWeight={900} sx={{ my: 1 }}>
+        {value}
+      </Typography>
+      <RiskChip value={chip} />
+    </Paper>
   );
 }
 

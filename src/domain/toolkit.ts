@@ -53,6 +53,15 @@ export type AssessmentAnswers = {
   actualTrainingSource: 'local' | 'non-local' | '';
   desiredTrainingSource: 'local' | 'non-local' | '';
   notes: Record<string, string>;
+  mitigationActions: Record<
+    string,
+    {
+      status: 'recommended' | 'accepted' | 'in-place' | 'not-applicable' | 'rejected';
+      owner: string;
+      dueDate: string;
+      rationale: string;
+    }
+  >;
 };
 
 export type ScoreCard = {
@@ -97,6 +106,7 @@ export const emptyAssessment: AssessmentAnswers = {
   actualTrainingSource: '',
   desiredTrainingSource: '',
   notes: {},
+  mitigationActions: {},
 };
 
 export const sections: Array<{ id: SectionId; label: string; eyebrow: string }> = [
