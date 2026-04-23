@@ -1,29 +1,20 @@
 import Chip from '@mui/material/Chip';
-import type { ChipProps } from '@mui/material/Chip';
-import { riskLabel } from '../domain/toolkit';
-
-const colorByRisk: Record<string, ChipProps['color']> = {
-  'very-low': 'success',
-  low: 'success',
-  moderate: 'warning',
-  medium: 'warning',
-  substantial: 'warning',
-  significant: 'warning',
-  high: 'error',
-  extreme: 'error',
-  accessible: 'success',
-  'some-concerns': 'warning',
-  'major-concerns': 'error',
-  incomplete: 'default',
-};
+import { getRiskTone } from '../theme/tokens';
 
 export function RiskChip({ value }: { value: string }) {
+  const tone = getRiskTone(value);
+
   return (
     <Chip
-      color={colorByRisk[value] ?? 'default'}
-      label={riskLabel(value)}
+      label={tone.label}
       size="small"
-      variant={value === 'incomplete' ? 'outlined' : 'filled'}
+      sx={{
+        bgcolor: tone.background,
+        border: `1px solid ${tone.border}`,
+        color: tone.foreground,
+        fontWeight: 800,
+        letterSpacing: '0.01em',
+      }}
     />
   );
 }

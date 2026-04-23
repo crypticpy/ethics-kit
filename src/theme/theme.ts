@@ -1,39 +1,45 @@
 import { createTheme } from '@mui/material/styles';
+import { brand } from './tokens';
 
 export const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#17415f',
-      light: '#d7e9f4',
-      dark: '#08283d',
+      main: brand.jhu.heritageBlue,
+      light: brand.jhu.spiritBlue,
+      dark: '#001F4F',
       contrastText: '#ffffff',
     },
     secondary: {
-      main: '#3f6152',
-      light: '#dcebe3',
-      dark: '#18392b',
+      main: brand.cdc.teal,
+      light: brand.jhu.mintGreen,
+      dark: '#004D43',
       contrastText: '#ffffff',
     },
     warning: {
-      main: '#b86f18',
-      light: '#fff1d6',
-      dark: '#6f3d00',
+      main: brand.jhu.gold,
+      light: '#FFF6D7',
+      dark: '#7A5A00',
     },
     error: {
-      main: '#a33a2f',
-      light: '#f9ddda',
-      dark: '#611611',
+      main: brand.jhu.darkRed,
+      light: '#FCE8EC',
+      dark: '#671323',
     },
     success: {
-      main: '#2f6f4e',
-      light: '#dff0e6',
-      dark: '#123d29',
+      main: brand.jhu.homewoodGreen,
+      light: '#E6F4EF',
+      dark: '#124F3E',
     },
     background: {
-      default: '#f5f1e8',
-      paper: '#fffcf4',
+      default: brand.neutral.canvas,
+      paper: brand.neutral.paper,
     },
+    text: {
+      primary: brand.neutral.ink,
+      secondary: brand.neutral.muted,
+    },
+    divider: brand.neutral.line,
   },
   typography: {
     fontFamily: '"Work Sans", "Helvetica Neue", Arial, sans-serif',
@@ -65,11 +71,33 @@ export const theme = createTheme({
     borderRadius: 18,
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          backgroundColor: brand.neutral.canvas,
+        },
+        '@media print': {
+          '.no-print': {
+            display: 'none !important',
+          },
+          body: {
+            background: '#ffffff',
+          },
+        },
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: {
-          border: '1px solid rgba(23, 65, 95, 0.12)',
-          boxShadow: '0 18px 50px rgba(23, 65, 95, 0.08)',
+          border: `1px solid ${brand.neutral.line}`,
+          boxShadow: '0 16px 40px rgba(0, 45, 114, 0.08)',
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          backgroundImage: 'none',
         },
       },
     },
@@ -77,6 +105,12 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: 999,
+          boxShadow: 'none',
+        },
+        containedPrimary: {
+          '&:hover': {
+            boxShadow: '0 10px 22px rgba(0, 45, 114, 0.24)',
+          },
         },
       },
     },
@@ -84,6 +118,29 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           fontWeight: 700,
+        },
+      },
+    },
+    MuiFormLabel: {
+      styleOverrides: {
+        root: {
+          color: brand.jhu.heritageBlue,
+          fontWeight: 700,
+          marginBottom: 8,
+          '&.Mui-focused': {
+            color: brand.jhu.heritageBlue,
+          },
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          backgroundColor: '#FFFFFF',
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+            borderColor: brand.jhu.mediumBlue,
+            borderWidth: 2,
+          },
         },
       },
     },
