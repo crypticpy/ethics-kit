@@ -8,13 +8,16 @@ Implemented:
 
 - Vite app scaffold.
 - Material UI theme with civic visual direction.
+- JHU-aligned visual tokens and institutional app shell.
 - Project setup screen.
 - Six assessment sections from Part 1.
+- Option-card assessment inputs with section evidence notes.
 - Data-driven scoring functions for the worksheet matrices identified in Phase 1.
 - Part 2 mitigation recommendation mapping.
-- Live risk profile panel.
+- Executive risk stack with highest-concern callout.
+- Editable mitigation action planning.
 - Local browser autosave.
-- Structured JSON report export.
+- Leadership-ready review screen with print action and secondary structured JSON export.
 
 Known limitation:
 
@@ -103,8 +106,8 @@ Exit criteria:
 
 ## Immediate Engineering Priorities
 
-1. Run dependency install and build verification.
-2. Add tests for `src/domain/toolkit.ts`.
-3. Validate the scoring tables against source docs.
-4. Improve review/export into a readable HTML report.
-5. Decide whether the Step 7.0 derived readiness method is acceptable or needs a formally approved rule.
+1. Add tests for `src/domain/toolkit.ts`.
+2. Validate the scoring tables against source docs.
+3. Validate the redesigned workflow with a sample city/public-health use case.
+4. Decide whether the Step 7.0 derived readiness method is acceptable or needs a formally approved rule.
+5. Add true PDF export and persisted multi-assessment storage.
