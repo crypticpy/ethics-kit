@@ -13,7 +13,7 @@ export function RiskChip({ value }: { value: string }) {
         border: `1px solid ${tone.border}`,
         color: tone.foreground,
         fontWeight: 800,
-        letterSpacing: '0.01em',
+        letterSpacing: 0,
       }}
     />
   );

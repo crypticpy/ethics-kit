@@ -46,17 +46,17 @@ export const theme = createTheme({
     h1: {
       fontFamily: '"Source Serif 4", Georgia, serif',
       fontWeight: 700,
-      letterSpacing: '-0.04em',
+      letterSpacing: 0,
     },
     h2: {
       fontFamily: '"Source Serif 4", Georgia, serif',
       fontWeight: 700,
-      letterSpacing: '-0.03em',
+      letterSpacing: 0,
     },
     h3: {
       fontFamily: '"Source Serif 4", Georgia, serif',
       fontWeight: 700,
-      letterSpacing: '-0.02em',
+      letterSpacing: 0,
     },
     h4: {
       fontFamily: '"Source Serif 4", Georgia, serif',
@@ -68,7 +68,7 @@ export const theme = createTheme({
     },
   },
   shape: {
-    borderRadius: 18,
+    borderRadius: 10,
   },
   components: {
     MuiCssBaseline: {
@@ -77,8 +77,15 @@ export const theme = createTheme({
           backgroundColor: brand.neutral.canvas,
         },
         '@media print': {
+          '@page': {
+            margin: '0.6in',
+          },
           '.no-print': {
             display: 'none !important',
+          },
+          '.print-avoid-break': {
+            breakInside: 'avoid',
+            pageBreakInside: 'avoid',
           },
           body: {
             background: '#ffffff',
@@ -90,7 +97,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           border: `1px solid ${brand.neutral.line}`,
-          boxShadow: '0 16px 40px rgba(0, 45, 114, 0.08)',
+          boxShadow: '0 12px 28px rgba(0, 45, 114, 0.07)',
         },
       },
     },
@@ -125,7 +132,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           color: brand.jhu.heritageBlue,
-          fontWeight: 700,
+          fontWeight: 650,
           marginBottom: 8,
           '&.Mui-focused': {
             color: brand.jhu.heritageBlue,

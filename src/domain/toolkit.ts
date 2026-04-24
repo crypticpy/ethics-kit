@@ -47,12 +47,18 @@ export type AssessmentAnswers = {
   explainability: 'easy' | 'medium' | 'hard' | '';
   auditability: 'easy' | 'medium' | 'hard' | '';
   thirdPartyControls: string[];
+  thirdPartyReviewed: boolean;
   historicBias: 'low' | 'medium' | 'high' | '';
   representativeness: 'low' | 'medium' | 'high' | '';
   inaccuracy: 'low' | 'medium' | 'high' | '';
   actualTrainingSource: 'local' | 'non-local' | '';
   desiredTrainingSource: 'local' | 'non-local' | '';
   notes: Record<string, string>;
+  signOff: {
+    programManager: string;
+    reviewer: string;
+    reviewDate: string;
+  };
   mitigationActions: Record<
     string,
     {
@@ -100,12 +106,18 @@ export const emptyAssessment: AssessmentAnswers = {
   explainability: '',
   auditability: '',
   thirdPartyControls: [],
+  thirdPartyReviewed: false,
   historicBias: '',
   representativeness: '',
   inaccuracy: '',
   actualTrainingSource: '',
   desiredTrainingSource: '',
   notes: {},
+  signOff: {
+    programManager: '',
+    reviewer: '',
+    reviewDate: '',
+  },
   mitigationActions: {},
 };
 
@@ -313,7 +325,9 @@ function calculateAccountabilityRisk(
   return matrix[accessibility][answers.automation];
 }
 
-function calculateThirdPartyRisk(answers: AssessmentAnswers): RiskLevel {
+function calculateThirdPartyRisk(answers: AssessmentAnswers): RiskLevel | 'incomplete' {
+  if (!answers.thirdPartyReviewed) return 'incomplete';
+
   const points = answers.thirdPartyControls.length;
   if (points >= 6) return 'low';
   if (points >= 3) return 'medium';
@@ -338,10 +352,10 @@ function calculateTrainingRisk(answers: AssessmentAnswers): RiskLevel | 'incompl
 }
 
 function calculateMethodologyRisk(
-  thirdParty: RiskLevel,
+  thirdParty: RiskLevel | 'incomplete',
   training: RiskLevel | 'incomplete',
 ): RiskLevel | 'incomplete' {
-  if (training === 'incomplete') return 'incomplete';
+  if (thirdParty === 'incomplete' || training === 'incomplete') return 'incomplete';
 
   const matrix = {
     low: { low: 'low', high: 'medium' },
